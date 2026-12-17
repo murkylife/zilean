@@ -33,7 +33,7 @@ public static class TorznabEndpoints
         return group;
     }
 
-    private static async Task<IResult> Api(HttpContext context, ILogger<PerformSearchLogger> logger, ITorrentInfoService torrentInfoService, [AsParameters] TorznabRequest request)
+    private static async Task<IResult> Api(HttpContext context, ILogger<PerformSearchLogger> logger, ITorrentInfoService torrentInfoService, TorBoxFilter torBox, [AsParameters] TorznabRequest request)
     {
         logger.LogInformation("Processing request for Torznab API with request {@Request}", request);
 
@@ -51,7 +51,7 @@ public static class TorznabEndpoints
         {
             torznabQuery.ValidateQueryAgainstCapabilities(logger);
 
-            var results = await GetResultsForQuery(torznabQuery, torrentInfoService);
+            var results = await GetResultsForQuery(torznabQuery, torrentInfoService, torBox, context.RequestAborted);
 
             var resultPage = new ResultPage
             {
@@ -102,7 +102,7 @@ public static class TorznabEndpoints
         return false;
     }
 
-    private static async Task<List<ReleaseInfo>> GetResultsForQuery(TorznabQuery? query, ITorrentInfoService torrentInfoService)
+    private static async Task<List<ReleaseInfo>> GetResultsForQuery(TorznabQuery? query, ITorrentInfoService torrentInfoService, TorBoxFilter torBox, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(query);
 
@@ -123,7 +123,10 @@ public static class TorznabEndpoints
             _ => TorznabCapabilities.LimitsDefault
         };
 
-        var torrentResults = await torrentInfoService.SearchForTorrentInfoFiltered(filter, limit);
+        // Apply pagination to verified results, not to the unfiltered candidates.
+        var candidateLimit = torBox.Enabled ? TorznabCapabilities.LimitsMax : limit;
+        var torrentResults = await torrentInfoService.SearchForTorrentInfoFiltered(filter, candidateLimit);
+        torrentResults = await torBox.FilterAsync(torrentResults, query.Offset, limit, ct);
 
         var results = torrentResults.Select(t => new ReleaseInfo
         {
@@ -136,14 +139,7 @@ public static class TorznabEndpoints
             Imdb = Parsing.GetImdbId(t.ImdbId),
         });
 
-        results = query.Limit switch
-        {
-            0 => results.Take(TorznabCapabilities.LimitsDefault),
-            > 0 => results.Take(query.Limit),
-            _ => results
-        };
-
-        return results.ToList();
+        return results.Take(limit).ToList();
     }
 
     private static string? GetFromTorznabCategories(int[] queryCategories, string? queryQueryType) =>

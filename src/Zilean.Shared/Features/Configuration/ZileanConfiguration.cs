@@ -47,6 +47,9 @@ public class ZileanConfiguration
     /// </summary>
     public TorznabConfiguration Torznab { get; set; } = new();
 
+    /// <summary>Optional TorBox filtering for Torznab.</summary>
+    public TorBoxConfiguration TorBox { get; set; } = new();
+
     /// <summary>
     /// PostgreSQL database connection configuration.
     /// Set via the <c>Zilean__Database</c> env var section or <c>POSTGRES_*</c> env vars.
@@ -129,6 +132,18 @@ public class ZileanConfiguration
         if (string.IsNullOrWhiteSpace(Database.ConnectionString))
         {
             errors.Add("Database.ConnectionString is empty — check POSTGRES_* or Zilean__Database__ConnectionString env vars");
+        }
+
+        if (TorBox.CachedOnly)
+        {
+            if (string.IsNullOrWhiteSpace(TorBox.ApiKey))
+            {
+                errors.Add("TorBox.ApiKey is required when TorBox.CachedOnly is enabled.");
+            }
+            if (TorBox.PositiveCacheTtlMinutes <= 0 || TorBox.NegativeCacheTtlMinutes <= 0)
+            {
+                errors.Add("TorBox cache TTLs must be positive.");
+            }
         }
 
         return errors;

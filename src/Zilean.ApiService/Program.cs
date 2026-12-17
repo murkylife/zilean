@@ -8,6 +8,7 @@ builder.AddOtlpServiceDefaults();
 
 builder.Services
     .AddConfiguration(zileanConfiguration)
+    .AddTorBox(zileanConfiguration.TorBox)
     .AddSwaggerSupport()
     .AddSchedulingSupport()
     .AddShellExecutionService()

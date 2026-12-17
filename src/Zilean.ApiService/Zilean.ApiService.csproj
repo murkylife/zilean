@@ -17,6 +17,7 @@
       <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
       <PackageReference Include="Microsoft.IO.RecyclableMemoryStream" />
       <PackageReference Include="Scalar.AspNetCore" />
+      <PackageReference Include="StackExchange.Redis" />
       <PackageReference Include="Syncfusion.Blazor.Grid" />
       <PackageReference Include="Syncfusion.Blazor.Themes" />
       <PackageReference Include="System.Linq.Async" />

@@ -59,6 +59,29 @@ _Default: `500`_
 _The minimum score match for DMM search results. Closer to 1 means a more exact match has to occur. A value between 1 and 0._
 _Default: `0.85`_
 
+### TorBox cached-only searches
+
+Set `TorBox.CachedOnly` to `true` to restrict `/torznab/api` search results to torrents confirmed cached by TorBox. Other endpoints are unchanged. Example `settings.json` section:
+
+```json
+{
+  "Zilean": {
+    "TorBox": {
+      "CachedOnly": true,
+      "PositiveCacheTtlMinutes": 360,
+      "NegativeCacheTtlMinutes": 30,
+      "RedisConnectionString": null
+    }
+  }
+}
+```
+
+Supply the required API key via `Zilean__TorBox__ApiKey`. Both TTLs must be positive. `CachedOnly` defaults to `false` (no TorBox requests).
+
+By default, per-hash answers are stored in memory and lost on restart. Set `Zilean__TorBox__RedisConnectionString` to a StackExchange.Redis connection string such as `redis:6379` to share entries across instances. If Redis is unavailable, Zilean checks TorBox directly.
+
+Zilean checks up to the first 5,000 search candidates in batches of 100, stopping when the requested page is full. API failures and rate limits stop further checks for that search. Only unexpired hits and successfully verified results are returned; errors are never cached. A cached answer reflects availability at check time, not a guarantee at download time.
+
 ### Torznab Configuration
 **Torznab.EnableEndpoint**
 _Indicates whether the Torznab indexer should expose an API endpoint._
